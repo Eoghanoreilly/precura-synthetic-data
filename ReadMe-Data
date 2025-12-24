@@ -1,0 +1,194 @@
+# PreCura Synthetic EHR Data Generator
+
+Synthetic electronic health record (EHR) data generation for diabetes risk prediction research.
+
+This repository accompanies the paper:
+
+> **Calibration Challenges in Multi-Timeframe Clinical Risk Prediction: A Synthetic Data Validation Study**  
+> O'Reilly E, Kurakovas T. PreCura Labs, 2025.
+
+---
+
+## Overview
+
+This code generates synthetic patient cohorts using published epidemiological parameters, enabling reproducible methods development for clinical risk prediction. The generator creates realistic longitudinal EHR data including laboratory values, diagnoses, medications, and outcomes.
+
+**Important:** This generates *synthetic* data for methodological research. It is not validated for clinical use.
+
+---
+
+## Data Sources
+
+The generator uses published parameters from:
+
+| Source | Parameters Used |
+|--------|-----------------|
+| QDiabetes-2018 (Hippisley-Cox & Coupland, BMJ 2017) | Hazard ratios for family history, hypertension, CVD, BMI, smoking, statin use |
+| FINDRISC (Lindström & Tuomilehto, Diabetes Care 2003) | Risk relationships for family history tiers, physical activity |
+| Diabetes Prevention Program (Knowler et al., NEJM 2002) | Annual prediabetes→diabetes progression rates (7–11%) |
+| Swedish National Diabetes Register (Jansson et al., Diabetologia 2007) | Age-specific baseline incidence rates |
+| CDC National Diabetes Statistics Report (2022) | Prevalence distributions for normoglycemia, prediabetes, undiagnosed diabetes |
+| US Census Bureau | Demographic distributions |
+
+---
+
+## Installation
+
+```bash
+git clone https://github.com/Eoghanoreilly/precura-synthetic-data.git
+cd precura-synthetic-data
+pip install -r requirements.txt
+```
+
+### Requirements
+
+- Python 3.8+
+- pandas
+- numpy
+- scipy
+
+---
+
+## Usage
+
+### Basic Usage
+
+```bash
+python generate_data.py
+```
+
+This generates 500,000 synthetic patients and outputs four CSV files to `data/`:
+
+| File | Description |
+|------|-------------|
+| `patients.csv` | Demographics (ID, birth date, sex, race/ethnicity) |
+| `observations.csv` | Longitudinal lab values (HbA1c, glucose, BMI, BP, lipids) |
+| `conditions.csv` | Diagnoses with dates (diabetes, prediabetes, hypertension, etc.) |
+| `medications.csv` | Medication records (statins, antihypertensives, metformin, etc.) |
+
+### Custom Cohort Size
+
+```bash
+python generate_data.py --n_patients 100000
+```
+
+### Specify Output Directory
+
+```bash
+python generate_data.py --output_dir my_data/
+```
+
+### Set Random Seed (for reproducibility)
+
+```bash
+python generate_data.py --seed 42
+```
+
+---
+
+## Output Schema
+
+### patients.csv
+
+| Column | Type | Description |
+|--------|------|-------------|
+| patient_id | string | Unique identifier |
+| birth_date | date | Date of birth |
+| sex | string | M or F |
+| race_ethnicity | string | White, Black, Hispanic, Asian, Other |
+| family_history_first_degree | int | Parent/sibling with diabetes (0/1) |
+| family_history_second_degree | int | Grandparent/aunt/uncle with diabetes (0/1) |
+
+### observations.csv
+
+| Column | Type | Description |
+|--------|------|-------------|
+| patient_id | string | Patient identifier |
+| observation_date | date | Date of measurement |
+| code | int | SNOMED-like code for observation type |
+| value | float | Measured value |
+
+**Observation codes:**
+- 4548-4: HbA1c (%)
+- 1558-6: Fasting glucose (mg/dL)
+- 39156-5: BMI (kg/m²)
+- 8480-6: Systolic BP (mmHg)
+- 8462-4: Diastolic BP (mmHg)
+- 2571-8: Triglycerides (mg/dL)
+
+### conditions.csv
+
+| Column | Type | Description |
+|--------|------|-------------|
+| patient_id | string | Patient identifier |
+| condition_code | int | SNOMED code |
+| start_date | date | Diagnosis date |
+
+**Condition codes:**
+- 44054006: Diabetes mellitus type 2
+- 15777000: Prediabetes
+- 38341003: Hypertension
+- 414545008: Obesity
+
+### medications.csv
+
+| Column | Type | Description |
+|--------|------|-------------|
+| patient_id | string | Patient identifier |
+| medication_code | int | RxNorm-like code |
+| start_date | date | Prescription start |
+| end_date | date | Prescription end (if applicable) |
+
+---
+
+## Key Generation Parameters
+
+### Stochastic Noise
+
+The generator adds irreducible noise to outcomes beyond feature-determined risk, establishing a theoretical performance ceiling (Bayes-optimal AUC ≈ 0.88–0.90). This prevents perfect prediction and ensures observed model performance reflects learnable signal.
+
+### Measurement Error
+
+Laboratory values include realistic measurement error:
+- HbA1c: SD = 0.1%
+- Fasting glucose: SD = 5 mg/dL
+- BMI: SD = 0.3 kg/m²
+
+### Longitudinal Trajectories
+
+Values evolve via random walk with drift calibrated to published natural history of prediabetes progression.
+
+---
+
+## Citation
+
+If you use this code, please cite:
+
+```bibtex
+@article{oreilly2025calibration,
+  title={Calibration Challenges in Multi-Timeframe Clinical Risk Prediction: A Synthetic Data Validation Study},
+  author={O'Reilly, Eoghan and Kurakovas, Tomas},
+  journal={[Journal]},
+  year={2025}
+}
+```
+
+---
+
+## License
+
+MIT License. See LICENSE file.
+
+---
+
+## Contact
+
+For questions about this code, please open an issue on this repository.
+
+For inquiries about the prediction framework or collaboration, contact the corresponding author (see paper).
+
+---
+
+## Related Work
+
+The prediction framework described in the accompanying paper is proprietary. This repository contains only the synthetic data generation code to enable independent replication of the experimental setup.
